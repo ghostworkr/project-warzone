@@ -1,0 +1,52 @@
+name: Build PROJECT WARZONE Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "PROJECT_WARZONE_Unity_Starter.zip"
+      - ".github/workflows/android-apk.yml"
+
+jobs:
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract Unity project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f PROJECT_WARZONE_Unity_Starter.zip
+          unzip -q PROJECT_WARZONE_Unity_Starter.zip -d extracted
+          PROJECT_PATH="$(find extracted -type f -path '*/ProjectSettings/ProjectVersion.txt' -print -quit | sed 's|/ProjectSettings/ProjectVersion.txt$||')"
+          if [ -z "$PROJECT_PATH" ]; then
+            echo "Could not find Unity ProjectSettings/ProjectVersion.txt in uploaded ZIP."
+            find extracted -maxdepth 4 -type f | head -80
+            exit 1
+          fi
+          echo "PROJECT_PATH=$PROJECT_PATH" >> "$GITHUB_ENV"
+          echo "Unity project found at: $PROJECT_PATH"
+          cat "$PROJECT_PATH/ProjectSettings/ProjectVersion.txt"
+
+      - name: Build Android APK with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: ${{ env.PROJECT_PATH }}
+          unityVersion: 2022.3.62f1
+          targetPlatform: Android
+          androidExportType: androidPackage
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PROJECT-WARZONE-Android-APK
+          path: build/Android/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
