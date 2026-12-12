@@ -42,6 +42,7 @@ jobs:
           unityVersion: 2022.3.62f1
           targetPlatform: Android
           androidExportType: androidPackage
+          versioning: None
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
